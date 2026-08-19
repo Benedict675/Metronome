@@ -1,0 +1,1067 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>节奏工坊 · 精准时值节拍器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: linear-gradient(145deg, #eef1f7, #f5f7fb);
+            font-family: 'Inter', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #16181d;
+            transition: filter 0.08s;
+        }
+        .app {
+            width: min(1200px, 98vw);
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 32px;
+            box-shadow: 0 24px 80px rgba(47, 72, 110, 0.18);
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            overflow: hidden;
+            min-height: 680px;
+            max-height: 96vh;
+        }
+        .left {
+            padding: 20px 18px 14px;
+            background: #fafcff;
+            border-right: 1px solid #eef0f4;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow-y: auto;
+        }
+
+        /* 主开关按钮 */
+        .main-switches {
+            display: flex;
+            gap: 8px;
+            margin: 8px 0;
+            align-items: center;
+        }
+        .switch-btn {
+            flex: 1;
+            height: 48px;
+            border: 0;
+            border-radius: 14px;
+            background: #2f6bea;
+            color: #fff;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(47, 107, 234, 0.15);
+        }
+        .switch-btn:hover { background: #1f5ad9; transform: scale(1.01); }
+        .switch-btn.inactive { background: #b0b8c4; box-shadow: none; }
+        .switch-btn.inactive:hover { background: #9aa1ac; }
+        .settings-trigger {
+            width: 48px;
+            height: 48px;
+            border: 0;
+            border-radius: 14px;
+            background: #f0f2f6;
+            cursor: pointer;
+            font-size: 20px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .settings-trigger:hover { background: #e4e7ed; }
+
+        /* 顶部独立信号灯 */
+        .indicator-top-row {
+            display: flex; align-items: center; gap: 10px; margin: 2px 0 10px;
+            background: #fff; border-radius: 12px; padding: 6px 14px;
+            border: 1px solid #e8ebf0;
+        }
+        .indicator-lamp {
+            width: 14px; height: 14px; border-radius: 50%;
+            background: #d0d4dd; transition: background 0.05s, box-shadow 0.05s;
+            flex-shrink: 0; box-shadow: 0 0 6px rgba(0,0,0,0.05);
+        }
+        .indicator-lamp.active {
+            background: #2f6bea; box-shadow: 0 0 20px rgba(47, 107, 234, 0.65);
+        }
+        .indicator-top-row .switch-btn-small {
+            flex: 1; height: 30px; border: 0; border-radius: 8px;
+            background: #2f6bea; color: #fff; font-size: 12px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
+            justify-content: center; gap: 4px; box-shadow: 0 2px 6px rgba(47, 107, 234, 0.15);
+        }
+        .indicator-top-row .switch-btn-small:hover { background: #1f5ad9; }
+        .indicator-top-row .switch-btn-small.inactive { background: #b0b8c4; box-shadow: none; }
+        .indicator-top-row .switch-btn-small.inactive:hover { background: #9aa1ac; }
+
+        /* 隐藏的控制面板 */
+        .settings-panel {
+            display: none; padding: 12px 14px;
+            background: #f5f7fb; border-radius: 14px; border: 1px solid #e8ebf0;
+            margin: 4px 0 8px; transition: all 0.3s ease;
+        }
+        .settings-panel.open { display: block; animation: fadeSlideIn 0.25s ease; }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .control-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+        .control-row label { font-size: 12px; color: #4a505a; min-width: 60px; }
+        .control-row input[type="range"] { flex: 1; accent-color: #2f6bea; height: 4px; border-radius: 4px; }
+        .control-row .val { font-size: 13px; font-weight: 500; color: #1d2026; min-width: 32px; text-align: right; }
+
+        .bpm-area {
+            display: flex; align-items: center; gap: 8px; background: #fff;
+            border-radius: 14px; padding: 4px 10px; margin: 6px 0 6px; border: 1px solid #e8ebf0; flex-wrap: wrap;
+        }
+        .bpm-area .label { font-size: 12px; color: #6e747d; }
+        .bpm-area .val { font-size: 26px; font-weight: 600; min-width: 40px; text-align: center; color: #1d2026; }
+        .bpm-area input[type="range"] { flex: 1; min-width: 50px; accent-color: #2f6bea; height: 4px; border-radius: 4px; }
+        .bpm-area .btns { display: flex; gap: 2px; }
+        .bpm-area .btns button {
+            width: 26px; height: 26px; border: 0; border-radius: 6px;
+            background: #f0f2f6; font-size: 15px; cursor: pointer; transition: 0.15s; color: #2f3a4a;
+        }
+        .bpm-area .btns button:hover { background: #e4e7ed; }
+
+        .play-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+        .play-btn {
+            flex: 1; height: 44px; border: 0; border-radius: 12px;
+            background: #2f6bea; color: #fff; font-size: 16px; font-weight: 600;
+            cursor: pointer; box-shadow: 0 4px 14px rgba(47, 107, 234, 0.25);
+            transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .play-btn:hover { background: #1f5ad9; transform: scale(1.01); }
+        .play-btn.running { background: #e04e4e; box-shadow: 0 4px 14px rgba(224, 78, 78, 0.25); }
+        .play-btn.running:hover { background: #cc3d3d; }
+        .mode-select {
+            flex-shrink: 0; padding: 3px 6px; border-radius: 8px; border: 1px solid #d0d4dd;
+            background: #fff; font-size: 12px; outline: none; cursor: pointer; height: 36px; min-width: 90px;
+        }
+
+        .section-manager {
+            background: #f5f7fb; border-radius: 10px; padding: 6px 8px; margin: 4px 0 6px; border: 1px solid #e8ebf0;
+        }
+        .section-manager .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+        .section-manager .row select { flex: 1; padding: 2px 5px; border-radius: 5px; border: 1px solid #d0d4dd; background: #fff; font-size: 12px; outline: none; }
+        .section-manager .row button { padding: 2px 8px; border: 0; border-radius: 5px; background: #2f6bea; color: #fff; cursor: pointer; font-size: 11px; transition: 0.15s; }
+        .section-manager .row button:hover { background: #1f5ad9; }
+        .section-manager .row button.danger { background: #e04e4e; }
+        .section-manager .row button.danger:hover { background: #cc3d3d; }
+        .section-manager .sig-edit { display: flex; gap: 3px; align-items: center; margin-top: 3px; flex-wrap: wrap; }
+        .section-manager .sig-edit label { font-size: 11px; color: #4a505a; }
+        .section-manager .sig-edit input { width: 30px; padding: 1px 3px; border: 1px solid #d0d4dd; border-radius: 4px; text-align: center; font-size: 12px; }
+        .section-manager .sig-edit button { padding: 1px 6px; border: 0; border-radius: 4px; background: #2f6bea; color: #fff; cursor: pointer; font-size: 11px; }
+
+        .count-row { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: 13px; color: #4a505a; }
+        .count-row .num { font-size: 22px; font-weight: 600; color: #1d2026; min-width: 28px; text-align: center; }
+        .count-row button { padding: 2px 10px; border: 1px solid #e1e4ea; border-radius: 5px; background: #fff; cursor: pointer; font-size: 11px; transition: 0.15s; }
+        .count-row button:hover { background: #f0f2f6; }
+
+        .timbre-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:2px 0 4px; padding:4px 8px; background:#f5f7fb; border-radius:8px; border:1px solid #e8ebf0; }
+        .timbre-controls .label { font-size:12px; color:#4a505a; }
+        .timbre-controls .timbre-item { display:flex; align-items:center; gap:3px; font-size:11px; color:#4a505a; }
+        .timbre-controls .timbre-item select { padding:1px 4px; border-radius:4px; border:1px solid #d0d4dd; background:#fff; font-size:11px; outline:none; cursor:pointer; max-width:70px; }
+        .timbre-controls .timbre-item .badge { display:inline-block; width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+        .badge-accent { background:#e85a4a; } .badge-normal { background:#2f6bea; } .badge-soft { background:#8f949d; }
+
+        .preset-tools { display: flex; gap: 4px; margin: 3px 0 4px; flex-wrap: wrap; }
+        .preset-tools button { padding: 3px 10px; border: 1px solid #d0d4dd; border-radius: 6px; background: #fff; cursor: pointer; font-size: 12px; transition: 0.15s; color: #2f3a4a; flex: 1; min-width: 50px; }
+        .preset-tools button:hover { background: #f0f2f6; border-color: #b0b8c4; }
+        .preset-tools button.primary { background: #2f6bea; color: #fff; border-color: #2f6bea; }
+        .preset-tools button.primary:hover { background: #1f5ad9; }
+        #importFileInput { display: none; }
+
+        .audio-import { margin-top: auto; padding-top: 8px; border-top: 1px solid #eef0f4; }
+        .audio-import label { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #f5f7fb; border-radius: 10px; cursor: pointer; transition: 0.15s; font-size: 12px; color: #2f3a4a; border: 1px dashed #d0d4dd; }
+        .audio-import label:hover { background: #edf0f7; }
+        .audio-import label input { display: none; }
+        .audio-import .player { margin-top: 3px; display: none; }
+        .audio-import .player audio { width: 100%; height: 28px; border-radius: 6px; }
+        .audio-import .player .file-name { font-size: 10px; color: #6e747d; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .help-text { font-size: 10px; color: #9aa1ac; margin-top: 4px; text-align: center; line-height: 1.5; }
+        .help-text kbd { background: #eef0f4; padding: 0 5px; border-radius: 3px; font-size: 9px; font-family: inherit; color: #3d4450; }
+
+        /* ===== 右侧全新：层叠抽屉 ===== */
+        .right { padding: 16px 20px 14px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #fafcff; }
+        .right .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 4px; }
+        .right .header h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+        .right .header .actions { display: flex; gap: 3px; flex-wrap: wrap; }
+        .right .header .actions button { padding: 2px 10px; border: 1px solid #e1e4ea; border-radius: 5px; background: #fff; cursor: pointer; font-size: 11px; transition: 0.15s; color: #2f3a4a; }
+        .right .header .actions button:hover { background: #f0f2f6; }
+        .right .header .actions button.primary { background: #2f6bea; color: #fff; border-color: #2f6bea; }
+        .right .header .actions button.primary:hover { background: #1f5ad9; }
+        .right .header .actions button.danger { color: #d44; border-color: #f0d0d0; }
+        .right .header .actions button.danger:hover { background: #fdeaea; }
+
+        /* 层叠容器 */
+        .section-drawer {
+            flex: 1; position: relative; overflow: hidden;
+            min-height: 80px; max-height: 400px; margin: 0 0 4px;
+            border-radius: 12px;
+        }
+
+        /* 层叠卡片 */
+        .section-card {
+            position: absolute;
+            left: 0; width: 100%;
+            background: #fff; border-radius: 12px; padding: 8px 10px;
+            border: 1px solid #edf0f5;
+            transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            will-change: transform, opacity, height, top, bottom;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            pointer-events: none;
+            display: flex; flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 当前激活（播放）的卡片 - 提至最前 */
+        .section-card.active-card {
+            top: 0; bottom: 0;
+            z-index: 10; opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: auto;
+            border-color: #2f6bea;
+            background: #f8fbff;
+            box-shadow: 0 8px 30px rgba(47, 107, 234, 0.10);
+            overflow-y: auto;
+        }
+        .section-card.active-card::-webkit-scrollbar { width: 4px; }
+        .section-card.active-card::-webkit-scrollbar-track { background: #f0f2f6; border-radius: 4px; }
+        .section-card.active-card::-webkit-scrollbar-thumb { background: #d0d4dd; border-radius: 4px; }
+
+        /* 激活卡片上方的卡片（折叠堆叠到顶） */
+        .section-card.above-card {
+            top: 0; z-index: 5; opacity: 0.5;
+            transform: scale(0.95); height: 50px; border-color: #e0e4ea;
+        }
+        /* 激活卡片下方的卡片（折叠堆叠到底） */
+        .section-card.below-card {
+            bottom: 0; z-index: 1; opacity: 0.3;
+            transform: scale(0.9); height: 50px; border-color: #e0e4ea;
+        }
+
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 13px; font-weight: 600; color: #1d2026; margin-bottom: 4px; padding: 0 2px;
+        }
+        .section-header .badge-count { font-size: 11px; font-weight: 400; color: #8f949d; }
+        .section-card .section-notes { display: flex; flex-direction: column; gap: 2px; }
+
+        /* 嵌套在抽屉内的音符样式 */
+        .section-card .note-item {
+            display: flex; align-items: center; gap: 5px; padding: 3px 4px; background: transparent;
+            border-radius: 4px; border: 1px solid transparent; transition: 0.15s; margin: 0;
+        }
+        .section-card .note-item:hover { background: #fafcff; border-color: #edf0f5; }
+        .section-card .note-item .idx { font-size: 11px; font-weight: 500; color: #9aa1ac; min-width: 18px; }
+        .section-card .note-item .dur { flex: 1; min-width: 40px; }
+        .section-card .note-item .dur select { width: 100%; padding: 1px 2px; border: 1px solid #e1e4ea; border-radius: 3px; background: #fff; font-size: 11px; cursor: pointer; outline: none; }
+        .section-card .note-item .dur select:focus { border-color: #2f6bea; }
+        .section-card .note-item .vol { display: flex; gap: 2px; align-items: center; }
+        .section-card .note-item .vol button { padding: 0 4px; border: 1px solid #e1e4ea; border-radius: 3px; background: #fff; cursor: pointer; font-size: 10px; transition: 0.15s; color: #2f3a4a; line-height: 1.3; }
+        .section-card .note-item .vol button.active { background: #2f6bea; color: #fff; border-color: #2f6bea; }
+        .section-card .note-item .vol button.accent { background: #e85a4a; color: #fff; border-color: #e85a4a; }
+        .section-card .note-item .del { border: 0; background: transparent; font-size: 13px; color: #c0c6d0; cursor: pointer; padding: 0 2px; transition: 0.15s; line-height: 1; }
+        .section-card .note-item .del:hover { color: #d44; transform: scale(1.2); }
+        
+        /* 信号灯布局绝对最前 */
+        .section-card .note-item .play-indicator {
+            width: 6px; height: 6px; border-radius: 50%; background: #d0d4dd; flex-shrink: 0;
+            transition: 0.15s; margin-right: 6px;
+        }
+        .section-card .note-item .play-indicator.active { background: #2f6bea; box-shadow: 0 0 8px rgba(47, 107, 234, 0.5); }
+
+        .section-card .empty-notes { font-size: 11px; color: #b0b8c4; padding: 4px 2px; text-align: center; }
+
+        .status-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 5px; border-top: 1px solid #eef0f4; font-size: 11px; color: #6e747d; }
+        .status-bar .total { font-weight: 500; color: #1d2026; }
+        .status-bar .now-playing { color: #2f6bea; font-weight: 500; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1d2026; color: #fff; padding: 6px 16px; border-radius: 8px; font-size: 12px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 999; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 860px) {
+            .app { grid-template-columns: 1fr; max-height: none; min-height: auto; border-radius: 24px; }
+            .left { border-right: 0; border-bottom: 1px solid #eef0f4; padding: 12px; }
+            .right { padding: 12px; }
+            .section-drawer { max-height: 300px; min-height: 60px; }
+            .play-row { flex-wrap: wrap; }
+            .mode-select { flex: 1; min-width: 70px; }
+        }
+        @media (max-width: 480px) {
+            .note-item { flex-wrap: wrap; gap: 2px; }
+            .note-item .dur { min-width: 35px; flex: 1 0 40px; }
+            .bpm-area { flex-direction: column; align-items: stretch; }
+            .bpm-area .btns { justify-content: center; }
+            .right .header h2 { font-size: 15px; }
+            .main-switches { flex-wrap: wrap; }
+            .switch-btn { height: 44px; font-size: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app">
+        <section class="left">
+            <!-- 已移除主标题 -->
+
+            <!-- 双开关 + 隐藏设置 -->
+            <div class="main-switches">
+                <button class="switch-btn active" id="soundToggle">🔊 声音</button>
+                <button class="switch-btn active" id="lightToggle">💡 灯光</button>
+                <button class="settings-trigger" id="settingsTrigger">⚙️</button>
+            </div>
+
+            <!-- 顶部独立信号灯 -->
+            <div class="indicator-top-row">
+                <div class="indicator-lamp" id="topIndicator"></div>
+                <button class="switch-btn-small active" id="indicatorToggleTop">🔵 信号灯</button>
+            </div>
+
+            <!-- 隐藏的设置面板 -->
+            <div class="settings-panel" id="settingsPanel">
+                <div class="control-row">
+                    <label>声音响度</label>
+                    <input type="range" id="volumeSlider" min="0" max="100" value="80">
+                    <span class="val" id="volumeDisplay">80</span>
+                </div>
+                <div class="control-row">
+                    <label>灯光强度</label>
+                    <input type="range" id="flashIntensity" min="1.00" max="1.50" step="0.01" value="1.12">
+                    <span class="val" id="flashIntensityDisplay">1.12</span>
+                </div>
+            </div>
+
+            <div class="bpm-area">
+                <span class="label">BPM</span>
+                <span class="val" id="bpmDisplay">120</span>
+                <input type="range" id="bpmSlider" min="20" max="280" value="120" step="1">
+                <div class="btns">
+                    <button id="bpmDown">−</button>
+                    <button id="bpmUp">+</button>
+                </div>
+            </div>
+
+            <div class="play-row">
+                <button class="play-btn" id="playBtn"><span class="icon">▶</span><span id="playLabel">播放</span></button>
+                <select class="mode-select" id="modeSelect">
+                    <option value="single-once">单节·单次</option>
+                    <option value="all-once">整曲·单次</option>
+                    <option value="single-loop">单节·循环</option>
+                    <option value="all-loop" selected>整曲·循环</option>
+                    <option value="random">随机·交叉</option>
+                </select>
+            </div>
+
+            <div class="section-manager">
+                <div class="row">
+                    <select id="sectionSelect"></select>
+                    <button id="addSectionBtn">+ 小节</button>
+                    <button id="delSectionBtn" class="danger">✕</button>
+                </div>
+                <div class="sig-edit">
+                    <label>拍号</label>
+                    <input type="number" id="secSigN" value="4" min="1" max="32">
+                    <span>/</span>
+                    <input type="number" id="secSigD" value="4" min="1" max="32">
+                    <button id="applySecSig">应用</button>
+                </div>
+            </div>
+
+            <div class="count-row">
+                <span>计数</span>
+                <span class="num" id="countNum">1</span>
+                <button id="resetCount">↺ 重置</button>
+            </div>
+
+            <div class="timbre-controls">
+                <span class="label">🎵 音色</span>
+                <div class="timbre-item"><span class="badge badge-accent"></span>
+                    <select id="accentTimbre"><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option><option value="sawtooth">锯齿</option><option value="wood" selected>木鱼</option><option value="click">嗑哒</option></select>
+                </div>
+                <div class="timbre-item"><span class="badge badge-normal"></span>
+                    <select id="normalTimbre"><option value="sine">正弦</option><option value="square">方波</option><option value="triangle">三角</option><option value="sawtooth">锯齿</option><option value="wood">木鱼</option><option value="click" selected>嗑哒</option></select>
+                </div>
+                <div class="timbre-item"><span class="badge badge-soft"></span>
+                    <select id="softTimbre"><option value="sine" selected>正弦</option><option value="square">方波</option><option value="triangle">三角</option><option value="sawtooth">锯齿</option><option value="wood">木鱼</option><option value="click">嗑哒</option></select>
+                </div>
+            </div>
+
+            <div class="preset-tools">
+                <button class="primary" id="exportPreset">💾 导出预设</button>
+                <button id="importPreset">📂 导入预设</button>
+                <input type="file" id="importFileInput" accept=".json">
+            </div>
+
+            <div class="audio-import">
+                <label for="audioFile">📂 导入音频 (MP3 / WAV) <input type="file" id="audioFile" accept="audio/*"></label>
+                <div class="player" id="audioPlayer"><audio controls id="audioEl"></audio><div class="file-name" id="fileName">未加载</div></div>
+            </div>
+
+            <div class="help-text"><kbd>Space</kbd> 播放/暂停 &nbsp;·&nbsp; <kbd>↑</kbd><kbd>↓</kbd> BPM</div>
+        </section>
+
+        <!-- ===== 右侧全新：小节抽屉 ===== -->
+        <section class="right">
+            <div class="header">
+                <h2>🎯 小节抽屉</h2>
+                <div class="actions">
+                    <button class="primary" id="addNote">＋ 添加音符</button>
+                    <!-- 已移除：删除选中按钮 -->
+                    <button id="clearSection" class="danger">清空当前</button>
+                </div>
+            </div>
+
+            <!-- 承载所有小节卡片的层叠容器 -->
+            <div class="section-drawer" id="sectionDrawer">
+                <div class="empty-state">
+                    <div class="big">🎶</div>
+                    <p>添加小节构建节奏</p>
+                </div>
+            </div>
+
+            <div class="status-bar">
+                <span>音符数：<span class="total" id="noteCount">0</span></span>
+                <span id="totalDur">总时长：0.00 秒</span>
+                <span class="now-playing" id="nowPlaying"></span>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ============================================================
+        //  状态
+        // ============================================================
+        const state = {
+            bpm: 120, running: false, playMode: 'all-loop', sections: [],
+            currentSectionIndex: 0, count: 1, audioCtx: null, flashEnabled: true,
+            flashIntensity: 1.12, scheduleTimer: null, playVersion: 0, pendingTimeouts: [],
+            randomLastSection: -1, accentTimbre: 'wood', normalTimbre: 'click', softTimbre: 'sine',
+            soundEnabled: true, volume: 0.8,
+            indicatorEnabled: true
+        };
+
+        const DUR_MAP = { '1/1': 1, '1/2': 0.5, '1/4': 0.25, '1/8': 0.125, '1/16': 0.0625, '1/32': 0.03125, '3/8': 0.375, '3/16': 0.1875, '5/16': 0.3125 };
+        const DUR_LABELS = ['1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '3/8', '3/16', '5/16'];
+        let sectionIdCounter = 0;
+
+        // ============================================================
+        //  DOM
+        // ============================================================
+        const bpmDisplay = document.getElementById('bpmDisplay');
+        const bpmSlider = document.getElementById('bpmSlider');
+        const playBtn = document.getElementById('playBtn');
+        const playLabel = document.getElementById('playLabel');
+        const playIcon = playBtn.querySelector('.icon');
+        const countNum = document.getElementById('countNum');
+        const sectionDrawer = document.getElementById('sectionDrawer');
+        const noteCount = document.getElementById('noteCount');
+        const totalDur = document.getElementById('totalDur');
+        const sectionSelect = document.getElementById('sectionSelect');
+        const secSigN = document.getElementById('secSigN');
+        const secSigD = document.getElementById('secSigD');
+        const modeSelect = document.getElementById('modeSelect');
+        const nowPlaying = document.getElementById('nowPlaying');
+        const toast = document.getElementById('toast');
+        const audioFile = document.getElementById('audioFile');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioEl = document.getElementById('audioEl');
+        const fileName = document.getElementById('fileName');
+        const exportBtn = document.getElementById('exportPreset');
+        const importBtn = document.getElementById('importPreset');
+        const importFileInput = document.getElementById('importFileInput');
+        const accentTimbreSelect = document.getElementById('accentTimbre');
+        const normalTimbreSelect = document.getElementById('normalTimbre');
+        const softTimbreSelect = document.getElementById('softTimbre');
+        const soundToggle = document.getElementById('soundToggle');
+        const lightToggle = document.getElementById('lightToggle');
+        const settingsTrigger = document.getElementById('settingsTrigger');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeDisplay = document.getElementById('volumeDisplay');
+        const flashIntensityEl = document.getElementById('flashIntensity');
+        const flashIntensityDisplay = document.getElementById('flashIntensityDisplay');
+        const indicatorToggleTop = document.getElementById('indicatorToggleTop');
+        const topIndicator = document.getElementById('topIndicator');
+
+        // ============================================================
+        //  工具函数
+        // ============================================================
+        function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); clearTimeout(toast._h); toast._h = setTimeout(() => toast.classList.remove('show'), 1500); }
+        function getNoteDuration(durStr, bpm) { const beatSec = 60 / bpm; const ratio = DUR_MAP[durStr] || 0.25; return ratio * beatSec * 4; }
+        function getAllNotes() { const all = []; for (const sec of state.sections) for (const n of sec.notes) all.push(n); return all; }
+        function totalDuration() { let sum = 0; for (const sec of state.sections) for (const n of sec.notes) sum += getNoteDuration(n.dur, state.bpm); return sum; }
+        function formatTime(sec) { if (sec < 60) return sec.toFixed(2) + 's'; const m = Math.floor(sec / 60); const s = (sec % 60).toFixed(1); return m + 'm ' + s + 's'; }
+        function createSection(sigN = 4, sigD = 4, notes = []) { return { id: ++sectionIdCounter, sigN, sigD, notes: notes.map(n => ({ ...n })) }; }
+        function safeSetTimeout(fn, delay) { const id = setTimeout(() => { const idx = state.pendingTimeouts.indexOf(id); if (idx !== -1) state.pendingTimeouts.splice(idx, 1); fn(); }, delay); state.pendingTimeouts.push(id); return id; }
+        function clearAllPendingTimeouts() { for (const id of state.pendingTimeouts) clearTimeout(id); state.pendingTimeouts = []; }
+        function applyFlash(active) { if (active && state.flashEnabled) { document.body.style.filter = `brightness(${state.flashIntensity})`; document.body.classList.add('flash'); } else { document.body.style.filter = ''; document.body.classList.remove('flash'); } }
+
+        // ============================================================
+        //  音色生成
+        // ============================================================
+        function createTimbreSound(ctx, timbre, freq, vol, dur, startTime) {
+            const osc = ctx.createOscillator(); const gain = ctx.createGain();
+            const baseGain = 0.12; const volFactor = Math.max(0, Math.min(1, vol / 100));
+            let finalGain = baseGain * volFactor * 0.8 * state.volume;
+            let oscType = 'sine'; let attackTime = 0.005; let extraGain = 1.0;
+            switch (timbre) {
+                case 'sine': oscType = 'sine'; attackTime = 0.005; extraGain = 1.2; break;
+                case 'square': oscType = 'square'; attackTime = 0.003; extraGain = 1.0; break;
+                case 'triangle': oscType = 'triangle'; attackTime = 0.005; extraGain = 1.1; break;
+                case 'sawtooth': oscType = 'sawtooth'; attackTime = 0.003; extraGain = 0.9; break;
+                case 'wood': oscType = 'sine'; freq = 900; attackTime = 0.002; extraGain = 1.5; break;
+                case 'click': oscType = 'square'; freq = 1800; attackTime = 0.001; extraGain = 1.3; break;
+                default: oscType = 'sine';
+            }
+            osc.type = oscType; osc.frequency.setValueAtTime(freq, startTime);
+            if (timbre === 'wood') { osc.frequency.setValueAtTime(freq * 1.05, startTime); osc.frequency.exponentialRampToValueAtTime(freq, startTime + 0.005); }
+            const finalGainAdjusted = finalGain * extraGain;
+            gain.gain.setValueAtTime(0.0001, startTime); gain.gain.exponentialRampToValueAtTime(finalGainAdjusted, startTime + attackTime);
+            const decayStart = Math.min(dur * 0.1, 0.02); gain.gain.setValueAtTime(finalGainAdjusted, startTime + decayStart);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+            osc.connect(gain); return { osc, gain };
+        }
+
+        // ============================================================
+        //  播放与高亮更新逻辑 (修复：信号灯自动熄灭，形成闪烁)
+        // ============================================================
+        function updateHighlight(sectionIdx, noteIdx) {
+            // 先移除所有音符的信号灯
+            document.querySelectorAll('.section-card .note-item .play-indicator').forEach(el => el.classList.remove('active'));
+            topIndicator.classList.remove('active');
+            
+            if (!state.indicatorEnabled || sectionIdx === -1 || noteIdx === -1) return;
+            
+            const card = document.querySelector(`.section-card[data-section-index="${sectionIdx}"]`);
+            if (!card) return;
+            const items = card.querySelectorAll('.note-item');
+            const target = items[noteIdx];
+            if (target) { 
+                const dot = target.querySelector('.play-indicator'); 
+                if (dot) {
+                    // ✨ 核心修复：点亮之后80ms自动熄灭，产生闪烁效果
+                    dot.classList.add('active'); 
+                    topIndicator.classList.add('active');
+                    
+                    setTimeout(() => {
+                        if (state.running) {
+                            dot.classList.remove('active');
+                            topIndicator.classList.remove('active');
+                        }
+                    }, 80);
+                }
+            }
+        }
+
+        function updateNowPlaying(sectionIdx) {
+            if (sectionIdx !== undefined && sectionIdx >= 0 && sectionIdx < state.sections.length) {
+                nowPlaying.textContent = `▶ 正在播放: 小节 ${sectionIdx+1}`;
+            } else { nowPlaying.textContent = ''; }
+        }
+        function clearNowPlaying() { nowPlaying.textContent = ''; }
+
+        // ============================================================
+        //  渲染核心：层叠抽屉模式
+        // ============================================================
+        function renderSectionDrawer() {
+            const container = sectionDrawer;
+            const sections = state.sections;
+
+            if (!sections || sections.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="big">📂</div><p>请先添加小节</p></div>`;
+                updateStatus(); return;
+            }
+
+            let html = '';
+            const totalNotes = sections.reduce((acc, sec) => acc + sec.notes.length, 0);
+            noteCount.textContent = totalNotes;
+
+            sections.forEach((sec, idx) => {
+                html += `<div class="section-card" data-section-index="${idx}">`;
+                html += `<div class="section-header">
+                            <span>小节 ${idx+1} <span style="font-weight:400;color:#9aa1ac;">(${sec.sigN}/${sec.sigD})</span></span>
+                            <span class="badge-count">${sec.notes.length} 个音符</span>
+                        </div>`;
+                html += `<div class="section-notes">`;
+                if (!sec.notes || sec.notes.length === 0) {
+                    html += `<div class="empty-notes">🎵 暂无音符，点击上方“添加音符”</div>`;
+                } else {
+                    sec.notes.forEach((n, nIdx) => {
+                        html += `
+                            <div class="note-item" data-section="${idx}" data-note="${nIdx}">
+                                <span class="play-indicator"></span>
+                                <span class="idx">${nIdx + 1}</span>
+                                <div class="dur">
+                                    <select data-section="${idx}" data-note="${nIdx}" class="dur-select">
+                                        ${DUR_LABELS.map(d => `<option value="${d}" ${d === n.dur ? 'selected' : ''}>${d}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div class="vol">
+                                    <button data-section="${idx}" data-note="${nIdx}" data-vol="accent" class="${n.vol === 'accent' ? 'accent' : ''}">🔴</button>
+                                    <button data-section="${idx}" data-note="${nIdx}" data-vol="normal" class="${n.vol === 'normal' ? 'active' : ''}">🔵</button>
+                                    <button data-section="${idx}" data-note="${nIdx}" data-vol="soft" class="${n.vol === 'soft' ? 'active' : ''}">⚪</button>
+                                </div>
+                                <button class="del" data-section="${idx}" data-note="${nIdx}">✕</button>
+                            </div>
+                        `;
+                    });
+                }
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+
+            requestAnimationFrame(() => {
+                const cards = container.querySelectorAll('.section-card');
+                const activeIdx = state.currentSectionIndex;
+                cards.forEach((card, idx) => {
+                    card.classList.remove('active-card', 'above-card', 'below-card');
+                    card.style.removeProperty('--dist');
+                    
+                    if (idx === activeIdx) {
+                        card.classList.add('active-card');
+                    } else if (idx < activeIdx) {
+                        card.classList.add('above-card');
+                        card.style.setProperty('--dist', activeIdx - idx);
+                    } else {
+                        card.classList.add('below-card');
+                        card.style.setProperty('--dist', idx - activeIdx);
+                    }
+                });
+
+                const activeCard = container.querySelector('.section-card.active-card');
+                if (activeCard) {
+                    activeCard.scrollTop = 0;
+                }
+            });
+
+            updateStatus();
+        }
+
+        // 使用事件委托处理右侧所有交互
+        function attachDrawerEvents() {
+            const container = sectionDrawer;
+
+            container.addEventListener('change', (e) => {
+                const target = e.target;
+                if (target.classList.contains('dur-select')) {
+                    const secIdx = parseInt(target.dataset.section);
+                    const noteIdx = parseInt(target.dataset.note);
+                    if (!isNaN(secIdx) && !isNaN(noteIdx) && state.sections[secIdx] && state.sections[secIdx].notes[noteIdx]) {
+                        state.sections[secIdx].notes[noteIdx].dur = target.value;
+                        if (state.running) { stopPlayback(); startPlayback(); }
+                        updateStatus();
+                    }
+                }
+            });
+
+            container.addEventListener('click', (e) => {
+                const target = e.target;
+                if (target.classList.contains('del')) {
+                    const secIdx = parseInt(target.dataset.section);
+                    const noteIdx = parseInt(target.dataset.note);
+                    if (!isNaN(secIdx) && !isNaN(noteIdx) && state.sections[secIdx]) {
+                        if (state.running) stopPlayback();
+                        state.sections[secIdx].notes.splice(noteIdx, 1);
+                        renderSectionDrawer();
+                        if (state.running) startPlayback();
+                        showToast('已删除音符');
+                    }
+                    return;
+                }
+                if (target.tagName === 'BUTTON' && target.dataset.vol) {
+                    const secIdx = parseInt(target.dataset.section);
+                    const noteIdx = parseInt(target.dataset.note);
+                    const vol = target.dataset.vol;
+                    if (!isNaN(secIdx) && !isNaN(noteIdx) && state.sections[secIdx]) {
+                        state.sections[secIdx].notes[noteIdx].vol = vol;
+                        renderSectionDrawer();
+                        if (state.running) { stopPlayback(); startPlayback(); }
+                        showToast(`音量已切换为 ${vol}`);
+                    }
+                }
+            });
+        }
+
+        function updateStatus() {
+            const dur = totalDuration();
+            totalDur.textContent = '总时长：' + formatTime(dur);
+            bpmDisplay.textContent = state.bpm;
+            bpmSlider.value = state.bpm;
+            
+            const select = sectionSelect;
+            select.innerHTML = '';
+            state.sections.forEach((sec, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `小节 ${idx+1}  (${sec.sigN}/${sec.sigD})`;
+                if (idx === state.currentSectionIndex) opt.selected = true;
+                select.appendChild(opt);
+            });
+            const current = state.sections[state.currentSectionIndex];
+            if (current) { secSigN.value = current.sigN; secSigD.value = current.sigD; }
+            modeSelect.value = state.playMode;
+        }
+
+        function switchSection(index) {
+            if (index < 0 || index >= state.sections.length) return;
+            state.currentSectionIndex = index;
+            renderSectionDrawer();
+            if (state.running) { const mode = state.playMode; if (mode === 'single-once' || mode === 'single-loop') { stopPlayback(); startPlayback(); } }
+        }
+
+        // ============================================================
+        //  播放核心
+        // ============================================================
+        function getNotesForMode(mode) {
+            const sections = state.sections; if (sections.length === 0) return [];
+            switch (mode) {
+                case 'single-once': case 'single-loop': { const sec = sections[state.currentSectionIndex]; return sec ? sec.notes : []; }
+                case 'all-once': case 'all-loop': { return getAllNotes(); }
+                case 'random': {
+                    let available = sections.map((_, i) => i);
+                    if (state.randomLastSection !== -1 && available.length > 1) available = available.filter(i => i !== state.randomLastSection);
+                    if (available.length === 0) available = sections.map((_, i) => i);
+                    const randomIdx = available[Math.floor(Math.random() * available.length)];
+                    state.randomLastSection = randomIdx;
+                    if (state.currentSectionIndex !== randomIdx) { state.currentSectionIndex = randomIdx; renderSectionDrawer(); }
+                    const sec = sections[randomIdx]; updateNowPlaying(randomIdx); return sec ? sec.notes : [];
+                }
+                default: return [];
+            }
+        }
+
+        function scheduleNotesBatch(notes, version, isLooping, playingSectionIdx = -1) {
+            if (!state.running || version !== state.playVersion) return;
+            if (notes.length === 0) { onBatchComplete(version, isLooping); return; }
+            const ctx = state.audioCtx; if (!ctx || ctx.state === 'closed') { state.running = false; updatePlayButton(); return; }
+            const startTime = ctx.currentTime; let time = startTime; const events = [];
+            
+            // 🛠️ 核心修复 2.0：预先建立每个音符对应的"小节索引" 和 "小节内局部索引"
+            let eventSectionMap = new Array(notes.length);
+            let eventLocalIdxMap = new Array(notes.length);
+            let globalSecIdx = 0;
+            let globalNoteCountInSec = 0;
+            let localIdxTracker = 0;
+
+            for (let i = 0; i < notes.length; i++) {
+                const n = notes[i];
+                const durSec = getNoteDuration(n.dur, state.bpm);
+                events.push({ time: time, durSec: durSec, vol: n.vol });
+                time += durSec;
+
+                if (playingSectionIdx === -1) {
+                    // 整曲模式：跳过低音符/空小节
+                    while (globalSecIdx < state.sections.length && globalNoteCountInSec >= state.sections[globalSecIdx].notes.length) {
+                        globalNoteCountInSec = 0;
+                        globalSecIdx++;
+                        localIdxTracker = 0; // 重置局部索引
+                    }
+                    eventSectionMap[i] = globalSecIdx;
+                    eventLocalIdxMap[i] = localIdxTracker; // 记录准确的局部索引
+                    globalNoteCountInSec++;
+                    localIdxTracker++;
+                } else {
+                    // 单节/随机模式：全部归属同一个演奏小节
+                    eventSectionMap[i] = playingSectionIdx;
+                    eventLocalIdxMap[i] = i;
+                }
+            }
+
+            if (events.length === 0) { onBatchComplete(version, isLooping); return; }
+
+            const currentVersion = state.playVersion;
+            
+            for (let i = 0; i < events.length; i++) {
+                const ev = events[i];
+                const when = ev.time;
+                if (when < ctx.currentTime) continue;
+
+                const volType = ev.vol; let vol = 70, freq = 780, timbre = state.normalTimbre;
+                if (volType === 'accent') { vol = 100; freq = 1200; timbre = state.accentTimbre; }
+                else if (volType === 'normal') { vol = 75; freq = 780; timbre = state.normalTimbre; }
+                else if (volType === 'soft') { vol = 60; freq = 780; timbre = state.softTimbre; }
+                const durSec = ev.durSec;
+                
+                if (state.soundEnabled) {
+                    try { const { osc, gain } = createTimbreSound(ctx, timbre, freq, vol, durSec, when); gain.connect(ctx.destination); osc.start(when); osc.stop(when + durSec); } catch (_) {}
+                }
+                
+                const delay = (when - ctx.currentTime) * 1000;
+                const evCopy = ev;
+                
+                safeSetTimeout(() => {
+                    if (!state.running || currentVersion !== state.playVersion) return;
+                    
+                    if (playingSectionIdx !== -1) {
+                        // 单节或随机模式
+                        if (state.currentSectionIndex !== playingSectionIdx) { 
+                            state.currentSectionIndex = playingSectionIdx; 
+                            renderSectionDrawer(); 
+                        }
+                        const sec = state.sections[playingSectionIdx]; 
+                        if (sec) { 
+                            const idx = events.indexOf(evCopy); 
+                            if (idx !== -1) updateHighlight(playingSectionIdx, idx); 
+                        }
+                    } else {
+                        // 整曲模式：根据映射表更新右侧抽屉，并利用局部索引点亮信号灯
+                        const newIdx = eventSectionMap[i]; 
+                        const localNoteIdx = eventLocalIdxMap[i];
+                        if (state.currentSectionIndex !== newIdx) {
+                            state.currentSectionIndex = newIdx;
+                            renderSectionDrawer();
+                        }
+                        // 🛠️ 修复点：使用精确的局部索引来高亮目标音符
+                        updateHighlight(newIdx, localNoteIdx);
+                    }
+
+                    if (state.flashEnabled) { applyFlash(true); setTimeout(() => { if (state.running && currentVersion === state.playVersion) applyFlash(false); }, 80); }
+                    state.count++; countNum.textContent = state.count;
+                }, Math.max(delay, 10));
+            }
+
+            const lastEvent = events[events.length - 1];
+            const completionDelay = (lastEvent.time + lastEvent.durSec - ctx.currentTime) * 1000;
+            safeSetTimeout(() => { if (!state.running || currentVersion !== state.playVersion) return; onBatchComplete(currentVersion, isLooping); }, Math.max(completionDelay, 20));
+        }
+
+        function onBatchComplete(version, isLooping) {
+            if (!state.running || version !== state.playVersion) return; const mode = state.playMode;
+            if (mode === 'single-once' || mode === 'all-once') { stopPlayback(); showToast('播放完成'); return; }
+            if (mode === 'single-loop' || mode === 'all-loop') {
+                let notes = getNotesForMode(mode); if (notes.length === 0) { stopPlayback(); showToast('没有音符可播放'); return; }
+                let playingIdx = mode === 'single-loop' ? state.currentSectionIndex : -1;
+                scheduleNotesBatch(notes, version, true, playingIdx); return;
+            }
+            if (mode === 'random') {
+                let available = state.sections.map((_, i) => i);
+                if (state.randomLastSection !== -1 && available.length > 1) available = available.filter(i => i !== state.randomLastSection);
+                if (available.length === 0) available = state.sections.map((_, i) => i);
+                const randomIdx = available[Math.floor(Math.random() * available.length)];
+                state.randomLastSection = randomIdx;
+                if (state.currentSectionIndex !== randomIdx) { state.currentSectionIndex = randomIdx; renderSectionDrawer(); }
+                const notes = state.sections[randomIdx]?.notes || [];
+                if (notes.length === 0) { stopPlayback(); showToast('没有音符可播放'); return; }
+                scheduleNotesBatch(notes, version, true, randomIdx); return;
+            }
+        }
+
+        function updatePlayButton() {
+            if (state.running) { playBtn.classList.add('running'); playIcon.textContent = '⏹'; playLabel.textContent = '停止'; }
+            else { playBtn.classList.remove('running'); playIcon.textContent = '▶'; playLabel.textContent = '播放'; clearNowPlaying(); }
+        }
+
+        function startPlayback() {
+            if (state.running) return; const mode = state.playMode;
+            let selectedNotes = []; let playingSectionIdx = -1;
+            if (mode === 'random') {
+                let available = state.sections.map((_, i) => i);
+                if (state.randomLastSection !== -1 && available.length > 1) available = available.filter(i => i !== state.randomLastSection);
+                if (available.length === 0) available = state.sections.map((_, i) => i);
+                const randomIdx = available[Math.floor(Math.random() * available.length)];
+                state.randomLastSection = randomIdx;
+                if (state.currentSectionIndex !== randomIdx) { state.currentSectionIndex = randomIdx; renderSectionDrawer(); }
+                playingSectionIdx = randomIdx; updateNowPlaying(randomIdx);
+                selectedNotes = state.sections[randomIdx]?.notes || [];
+            } else if (mode === 'single-once' || mode === 'single-loop') {
+                playingSectionIdx = state.currentSectionIndex; selectedNotes = getNotesForMode(mode);
+            } else {
+                playingSectionIdx = -1; selectedNotes = getNotesForMode(mode);
+            }
+            if (selectedNotes.length === 0) { showToast('当前模式没有可播放的音符'); return; }
+            clearAllPendingTimeouts(); if (state.scheduleTimer) { clearTimeout(state.scheduleTimer); state.scheduleTimer = null; }
+            if (state.audioCtx && state.audioCtx.state !== 'closed') { try { state.audioCtx.close(); } catch (_) {} state.audioCtx = null; }
+            try { state.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (state.audioCtx.state === 'suspended') state.audioCtx.resume(); } catch (e) { showToast('无法创建音频上下文: ' + e.message); return; }
+            state.playVersion++; const version = state.playVersion;
+            state.running = true; state.count = 1; countNum.textContent = '1';
+            updatePlayButton(); updateHighlight(-1, -1); applyFlash(false);
+            if (mode !== 'random' && mode !== 'all-loop' && mode !== 'all-once') updateNowPlaying(state.currentSectionIndex); else clearNowPlaying();
+            const isLooping = (mode === 'single-loop' || mode === 'all-loop' || mode === 'random');
+            scheduleNotesBatch(selectedNotes, version, isLooping, playingSectionIdx);
+        }
+
+        function stopPlayback() {
+            state.running = false; if (state.scheduleTimer) { clearTimeout(state.scheduleTimer); state.scheduleTimer = null; }
+            clearAllPendingTimeouts(); updatePlayButton(); updateHighlight(-1, -1); applyFlash(false); clearNowPlaying();
+            topIndicator.classList.remove('active'); 
+            if (state.audioCtx && state.audioCtx.state !== 'closed') { try { state.audioCtx.close(); } catch (_) {} state.audioCtx = null; }
+            state.playVersion++;
+        }
+
+        function togglePlay() { if (state.running) stopPlayback(); else startPlayback(); }
+
+        // ============================================================
+        //  外部事件绑定
+        // ============================================================
+        soundToggle.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundToggle.classList.toggle('inactive', !state.soundEnabled);
+            soundToggle.innerHTML = state.soundEnabled ? '🔊 声音' : '🔇 静音';
+            showToast(state.soundEnabled ? '声音已开启' : '声音已关闭');
+            if (state.running) { stopPlayback(); startPlayback(); }
+        });
+        lightToggle.addEventListener('click', () => {
+            state.flashEnabled = !state.flashEnabled;
+            lightToggle.classList.toggle('inactive', !state.flashEnabled);
+            lightToggle.innerHTML = state.flashEnabled ? '💡 灯光' : '⛔ 灯光';
+            if (!state.flashEnabled) applyFlash(false);
+            showToast(state.flashEnabled ? '灯光已开启' : '灯光已关闭');
+        });
+        settingsTrigger.addEventListener('click', () => { settingsPanel.classList.toggle('open'); settingsTrigger.textContent = settingsPanel.classList.contains('open') ? '✕' : '⚙️'; });
+        volumeSlider.addEventListener('input', function() { const val = parseInt(this.value) / 100; state.volume = val; volumeDisplay.textContent = parseInt(this.value); if (state.running) { stopPlayback(); startPlayback(); } });
+        flashIntensityEl.addEventListener('input', function() { const val = parseFloat(this.value); state.flashIntensity = val; flashIntensityDisplay.textContent = val.toFixed(2); });
+
+        indicatorToggleTop.addEventListener('click', () => {
+            state.indicatorEnabled = !state.indicatorEnabled;
+            indicatorToggleTop.classList.toggle('inactive', !state.indicatorEnabled);
+            indicatorToggleTop.innerHTML = state.indicatorEnabled ? '🔵 信号灯' : '⚪ 信号灯';
+            if (!state.indicatorEnabled) {
+                document.querySelectorAll('.section-card .note-item .play-indicator.active').forEach(el => el.classList.remove('active'));
+                topIndicator.classList.remove('active');
+            }
+            showToast(state.indicatorEnabled ? '信号灯指示已开启' : '信号灯指示已关闭');
+        });
+
+        function exportPreset() {
+            const data = {
+                version: 2, bpm: state.bpm, sections: state.sections.map(sec => ({
+                    sigN: sec.sigN, sigD: sec.sigD, notes: sec.notes.map(n => ({ dur: n.dur, vol: n.vol }))
+                })),
+                timbres: { accent: state.accentTimbre, normal: state.normalTimbre, soft: state.softTimbre },
+                volume: state.volume, soundEnabled: state.soundEnabled, flashEnabled: state.flashEnabled,
+                indicatorEnabled: state.indicatorEnabled
+            };
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url;
+            a.download = `节奏工坊_预设_${new Date().toISOString().slice(0,10)}.json`;
+            a.click(); URL.revokeObjectURL(url); showToast('预设已导出');
+        }
+        function importPreset(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!data.sections || !Array.isArray(data.sections)) { showToast('无效的预设文件'); return; }
+                    if (state.running) stopPlayback();
+                    state.sections = data.sections.map(sec => createSection(sec.sigN || 4, sec.sigD || 4, sec.notes || []));
+                    if (data.bpm && typeof data.bpm === 'number') state.bpm = data.bpm;
+                    if (data.timbres) { 
+                        if (data.timbres.accent) state.accentTimbre = data.timbres.accent;
+                        if (data.timbres.normal) state.normalTimbre = data.timbres.normal;
+                        if (data.timbres.soft) state.softTimbre = data.timbres.soft;
+                        accentTimbreSelect.value = state.accentTimbre;
+                        normalTimbreSelect.value = state.normalTimbre;
+                        softTimbreSelect.value = state.softTimbre;
+                    }
+                    if (typeof data.volume === 'number') { state.volume = data.volume; volumeSlider.value = state.volume * 100; volumeDisplay.textContent = Math.round(state.volume * 100); }
+                    if (typeof data.soundEnabled === 'boolean') { state.soundEnabled = data.soundEnabled; updateSoundUI(); }
+                    if (typeof data.flashEnabled === 'boolean') { state.flashEnabled = data.flashEnabled; updateFlashUI(); }
+                    if (typeof data.indicatorEnabled === 'boolean') { state.indicatorEnabled = data.indicatorEnabled; updateIndicatorUI(); }
+                    
+                    state.currentSectionIndex = 0; state.randomLastSection = -1;
+                    renderSectionDrawer(); updateStatus(); bpmDisplay.textContent = state.bpm; bpmSlider.value = state.bpm; countNum.textContent = '1';
+                    showToast(`已导入 ${state.sections.length} 个小节`);
+                } catch (err) { showToast('文件解析失败: ' + err.message); }
+            };
+            reader.readAsText(file);
+        }
+        function updateSoundUI() { soundToggle.classList.toggle('inactive', !state.soundEnabled); soundToggle.innerHTML = state.soundEnabled ? '🔊 声音' : '🔇 静音'; }
+        function updateFlashUI() { lightToggle.classList.toggle('inactive', !state.flashEnabled); lightToggle.innerHTML = state.flashEnabled ? '💡 灯光' : '⛔ 灯光'; }
+        function updateIndicatorUI() { indicatorToggleTop.classList.toggle('inactive', !state.indicatorEnabled); indicatorToggleTop.innerHTML = state.indicatorEnabled ? '🔵 信号灯' : '⚪ 信号灯'; }
+
+        exportBtn.onclick = exportPreset; importBtn.onclick = () => importFileInput.click(); importFileInput.addEventListener('change', function(e) { if (this.files && this.files[0]) { importPreset(this.files[0]); } this.value = ''; });
+        bpmSlider.addEventListener('input', function() { state.bpm = +this.value; bpmDisplay.textContent = state.bpm; updateStatus(); if (state.running) { stopPlayback(); startPlayback(); } });
+        document.getElementById('bpmUp').onclick = () => { state.bpm = Math.min(280, state.bpm + 1); bpmSlider.value = state.bpm; bpmDisplay.textContent = state.bpm; updateStatus(); if (state.running) { stopPlayback(); startPlayback(); } };
+        document.getElementById('bpmDown').onclick = () => { state.bpm = Math.max(20, state.bpm - 1); bpmSlider.value = state.bpm; bpmDisplay.textContent = state.bpm; updateStatus(); if (state.running) { stopPlayback(); startPlayback(); } };
+        playBtn.onclick = togglePlay;
+        modeSelect.addEventListener('change', function() { state.playMode = this.value; if (state.running) { stopPlayback(); startPlayback(); } updateStatus(); if (this.value !== 'random') { state.randomLastSection = -1; clearNowPlaying(); } });
+        sectionSelect.addEventListener('change', function() { const idx = +this.value; switchSection(idx); });
+        document.getElementById('addSectionBtn').onclick = () => { const cur = state.sections[state.currentSectionIndex]; const sigN = cur ? cur.sigN : 4; const sigD = cur ? cur.sigD : 4; if (state.running) stopPlayback(); const sec = createSection(sigN, sigD, []); state.sections.push(sec); state.currentSectionIndex = state.sections.length - 1; renderSectionDrawer(); showToast(`已添加小节 ${state.sections.length}`); };
+        document.getElementById('delSectionBtn').onclick = () => { if (state.sections.length <= 1) { showToast('至少保留一个小节'); return; } if (state.running) stopPlayback(); state.sections.splice(state.currentSectionIndex, 1); if (state.currentSectionIndex >= state.sections.length) state.currentSectionIndex = state.sections.length - 1; renderSectionDrawer(); showToast('已删除小节'); };
+        document.getElementById('applySecSig').onclick = () => { const sec = state.sections[state.currentSectionIndex]; if (!sec) return; const n = +secSigN.value; const d = +secSigD.value; if (n > 0 && d > 0) { sec.sigN = n; sec.sigD = d; renderSectionDrawer(); showToast(`拍号已设为 ${n}/${d}`); } else { showToast('请输入有效拍号'); } };
+        document.getElementById('resetCount').onclick = () => { state.count = 1; countNum.textContent = '1'; showToast('计数已重置'); };
+        function handleTimbreChange() { state.accentTimbre = accentTimbreSelect.value; state.normalTimbre = normalTimbreSelect.value; state.softTimbre = softTimbreSelect.value; if (state.running) { stopPlayback(); startPlayback(); } showToast('音色已更新'); }
+        accentTimbreSelect.addEventListener('change', handleTimbreChange); normalTimbreSelect.addEventListener('change', handleTimbreChange); softTimbreSelect.addEventListener('change', handleTimbreChange);
+        
+        document.getElementById('addNote').onclick = () => {
+            const dur = prompt('输入时值 (如 1/4, 1/8, 1/16, 3/8 等)', '1/4'); if (dur === null) return;
+            const vol = prompt('输入音量 (accent / normal / soft)', 'normal'); if (vol === null) return;
+            const validDur = DUR_MAP[dur] !== undefined ? dur : '1/4'; const validVol = ['accent', 'normal', 'soft'].includes(vol) ? vol : 'normal';
+            
+            let sec = state.sections[state.currentSectionIndex];
+            if (!sec) {
+                const newSec = createSection(4, 4, []);
+                state.sections.push(newSec);
+                state.currentSectionIndex = state.sections.length - 1;
+                sec = state.sections[state.currentSectionIndex];
+                renderSectionDrawer();
+            }
+            
+            if (state.running) stopPlayback();
+            if (!Array.isArray(sec.notes)) sec.notes = [];
+            sec.notes.push({ dur: validDur, vol: validVol });
+            renderSectionDrawer(); 
+            showToast(`已添加 ${validDur} 音符`);
+        };
+
+        // 已移除：删除选中按钮的事件
+
+        document.getElementById('clearSection').onclick = () => {
+            const sec = state.sections[state.currentSectionIndex];
+            if (!sec) return;
+            if (!sec.notes || sec.notes.length === 0) { showToast('当前小节已为空'); return; }
+            if (!confirm('确定清空当前小节所有音符吗？')) return;
+            if (state.running) stopPlayback();
+            sec.notes = []; renderSectionDrawer(); showToast('已清空当前小节');
+        };
+
+        audioFile.onchange = function(e) { const file = this.files[0]; if (!file) return; const url = URL.createObjectURL(file); audioEl.src = url; audioPlayer.style.display = 'block'; fileName.textContent = file.name; showToast('已加载音频：' + file.name); audioEl.play().catch(() => {}); };
+        document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); togglePlay(); } if (e.code === 'ArrowUp') { e.preventDefault(); state.bpm = Math.min(280, state.bpm + 2); bpmSlider.value = state.bpm; bpmDisplay.textContent = state.bpm; updateStatus(); if (state.running) { stopPlayback(); startPlayback(); } } if (e.code === 'ArrowDown') { e.preventDefault(); state.bpm = Math.max(20, state.bpm - 2); bpmSlider.value = state.bpm; bpmDisplay.textContent = state.bpm; updateStatus(); if (state.running) { stopPlayback(); startPlayback(); } } });
+
+        // ============================================================
+        //  初始化
+        // ============================================================
+        function initDefault() {
+            state.sections = [ createSection(4, 4, [
+                { dur: '1/4', vol: 'accent' }, { dur: '1/8', vol: 'normal' }, { dur: '1/8', vol: 'normal' },
+                { dur: '1/4', vol: 'normal' }, { dur: '1/8', vol: 'normal' }, { dur: '1/8', vol: 'normal' }
+            ]) ];
+            state.currentSectionIndex = 0; state.playMode = 'all-loop';
+            state.accentTimbre = 'wood'; state.normalTimbre = 'click'; state.softTimbre = 'sine';
+            state.soundEnabled = true; state.volume = 0.8; state.flashEnabled = true; state.indicatorEnabled = true;
+
+            renderSectionDrawer(); updateStatus(); bpmDisplay.textContent = state.bpm; bpmSlider.value = state.bpm; countNum.textContent = '1';
+            flashIntensityEl.value = state.flashIntensity; flashIntensityDisplay.textContent = state.flashIntensity.toFixed(2);
+            volumeSlider.value = state.volume * 100; volumeDisplay.textContent = Math.round(state.volume * 100);
+            modeSelect.value = state.playMode; accentTimbreSelect.value = state.accentTimbre;
+            normalTimbreSelect.value = state.normalTimbre; softTimbreSelect.value = state.softTimbre;
+            updateSoundUI(); updateFlashUI(); updateIndicatorUI(); clearNowPlaying();
+        }
+        
+        initDefault();
+        attachDrawerEvents();
+
+        window.addEventListener('beforeunload', () => { if (state.running) stopPlayback(); if (state.audioCtx && state.audioCtx.state !== 'closed') { try { state.audioCtx.close(); } catch (_) {} } clearAllPendingTimeouts(); });
+        console.log('🎵 节奏工坊 · 精准时值版 (修复：切换小节后信号灯不闪烁)');
+    </script>
+</body>
+</html>

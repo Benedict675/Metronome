@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "bpm": 120,
+  "sections": [
+    {
+      "sigN": 4,
+      "sigD": 4,
+      "notes": [
+        {
+          "dur": "1/4",
+          "vol": "accent"
+        },
+        {
+          "dur": "1/8",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/8",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/4",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/8",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/8",
+          "vol": "normal"
+        }
+      ]
+    },
+    {
+      "sigN": 4,
+      "sigD": 4,
+      "notes": [
+        {
+          "dur": "1/16",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/16",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/16",
+          "vol": "normal"
+        },
+        {
+          "dur": "1/16",
+          "vol": "normal"
+        }
+      ]
+    }
+  ],
+  "timbres": {
+    "accent": "wood",
+    "normal": "click",
+    "soft": "sine"
+  },
+  "volume": 0.8,
+  "soundEnabled": true,
+  "flashEnabled": false,
+  "indicatorEnabled": true
+}
